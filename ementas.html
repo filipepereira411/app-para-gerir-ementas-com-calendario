@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1a73e8">
+  <title>Ementas — Gestor de Ementas</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <div class="app">
+    <header class="barra-superior">
+      <button class="btn btn-icone menus" id="btnMenu" title="Menu" aria-label="Abrir menu">☰</button>
+      <div class="marca">
+        <span class="simbolo">F</span>
+        <span>Gestor de Ementas<small>EMENTAS</small></span>
+      </div>
+      <div class="pesquisa">
+        <input id="pesquisa" type="search" placeholder="Pesquisar ementas" aria-label="Pesquisar ementas">
+      </div>
+      <div class="barra-acoes">
+        <button class="btn btn-icone" id="btnTema" title="Mudar tema" aria-label="Mudar tema">🌙</button>
+        <a class="btn ativo" href="ementas.html">Ementas</a>
+        <a class="btn" href="calendario.html">Calendário</a>
+      </div>
+    </header>
+
+    <aside class="barra-lateral" id="lateral">
+      <button class="btn btn-criar" id="btnNovaEmenta"><span class="mais">+</span> Nova ementa</button>
+      <div class="grupo-titulo">Tipos de ementa</div>
+      <div id="listaTipos"></div>
+      <div class="lateral-rodape">
+        <button class="btn" id="btnExportar">Exportar</button>
+        <button class="btn" id="btnImportar">Importar</button>
+        <input id="entradaImportar" type="file" accept="application/json,.json" hidden>
+      </div>
+    </aside>
+
+    <main class="conteudo">
+      <div class="pagina-ementas">
+        <h1 class="titulo-pagina">Ementas</h1>
+        <p class="subtitulo-pagina">Organiza receitas, planeia a semana e leva tudo ao calendário.</p>
+
+        <div class="abas">
+          <button class="aba ativa" id="abaReceitas">Receitas</button>
+          <button class="aba" id="abaPlano">Plano semanal</button>
+        </div>
+
+        <div id="painelReceitas">
+          <div class="filtros-linha" id="chavesTipo"></div>
+          <div class="cartoes-ementas" id="cartoes"></div>
+        </div>
+
+        <div id="painelPlano" hidden>
+          <div class="plano-cabecalho">
+            <button class="btn btn-icone" id="planoAntes" title="Semana anterior" aria-label="Semana anterior">‹</button>
+            <strong id="planoTitulo"></strong>
+            <button class="btn btn-icone" id="planoDepois" title="Semana seguinte" aria-label="Semana seguinte">›</button>
+            <div class="espaco" style="flex:1"></div>
+            <button class="btn btn-contorno" id="btnSincronizar">Sincronizar com calendário</button>
+          </div>
+          <div class="plano-grade" id="planoGrade"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="fundo-modal" id="fundoModal" hidden><div class="modal" id="modalCorpo"></div></div>
+  <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+  <script src="js/armazenamento.js"></script>
+  <script src="js/comum.js"></script>
+  <script src="js/ementas.js"></script>
+</body>
+</html>

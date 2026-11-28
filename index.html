@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1a73e8">
+  <title>Gestor de Ementas</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/estilo.css">
+  <style>
+    .entrada { max-width: 760px; margin: 7vh auto; padding: 0 20px; }
+    .entrada h1 { font-size: 30px; font-weight: 400; margin-bottom: 6px; }
+    .entrada p { color: var(--texto-secundario); margin-top: 0; }
+    .cartoes-entrada { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 28px; }
+    .cartoes-entrada a {
+      display: block; padding: 24px; border: 1px solid var(--borda); border-radius: 14px;
+      background: var(--fundo); color: var(--texto); box-shadow: 0 1px 3px rgba(60,64,67,.1);
+    }
+    .cartoes-entrada a:hover { box-shadow: var(--sombra); border-color: var(--primaria); }
+    .cartoes-entrada .ico { font-size: 34px; }
+    .cartoes-entrada h2 { margin: 10px 0 6px; font-size: 18px; font-weight: 500; }
+    .cartoes-entrada span { color: var(--texto-secundario); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="entrada">
+    <h1>Gestor de Ementas</h1>
+    <p>Receitas, plano semanal e calendário — tudo no mesmo sítio, sem servidor.</p>
+    <div class="cartoes-entrada">
+      <a href="ementas.html"><div class="ico">🍽️</div><h2>Ementas</h2><span>Criar receitas e planejar as refeições da semana.</span></a>
+      <a href="calendario.html"><div class="ico">📅</div><h2>Calendário</h2><span>Ver mês, semana ou agenda e adicionar eventos.</span></a>
+    </div>
+  </div>
+</body>
+</html>

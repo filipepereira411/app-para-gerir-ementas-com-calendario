@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1a73e8">
+  <title>Calendário — Gestor de Ementas</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <div class="app">
+    <header class="barra-superior">
+      <button class="btn btn-icone menus" id="btnMenu" title="Menu" aria-label="Abrir menu">☰</button>
+      <div class="marca">
+        <span class="simbolo">F</span>
+        <span>Gestor de Ementas<small>CALENDÁRIO</small></span>
+      </div>
+      <div class="pesquisa">
+        <input id="pesquisa" type="search" placeholder="Pesquisar eventos" aria-label="Pesquisar eventos">
+      </div>
+      <div class="barra-acoes">
+        <button class="btn btn-icone" id="btnTema" title="Mudar tema" aria-label="Mudar tema">🌙</button>
+        <a class="btn" href="ementas.html">Ementas</a>
+        <a class="btn ativo" href="calendario.html">Calendário</a>
+      </div>
+    </header>
+
+    <aside class="barra-lateral" id="lateral">
+      <button class="btn btn-criar" id="btnNovoEvento"><span class="mais">+</span> Criar evento</button>
+
+      <div class="mini-calendario">
+        <div class="mini-cabecalho">
+          <strong id="miniTitulo"></strong>
+          <span>
+            <button class="btn btn-icone btn-pequeno" id="miniAntes" title="Mês anterior" aria-label="Mês anterior">‹</button>
+            <button class="btn btn-icone btn-pequeno" id="miniDepois" title="Mês seguinte" aria-label="Mês seguinte">›</button>
+          </span>
+        </div>
+        <div class="mini-grade" id="miniGrade"></div>
+      </div>
+
+      <section class="painel-dia" aria-labelledby="diaTitulo">
+        <div class="painel-dia-cabecalho">
+          <strong id="diaTitulo">Dia selecionado</strong>
+          <button class="btn btn-icone btn-pequeno" id="diaAntes" title="Dia anterior" aria-label="Dia anterior">‹</button>
+          <button class="btn btn-icone btn-pequeno" id="diaDepois" title="Dia seguinte" aria-label="Dia seguinte">›</button>
+        </div>
+        <div class="painel-dia-lista" id="diaLista"></div>
+        <form class="painel-dia-form" id="diaForm">
+          <input id="diaNovaTitulo" type="text" placeholder="Adicionar evento rápido" aria-label="Título do novo evento" maxlength="100">
+          <button class="btn btn-primario btn-pequeno" type="submit" title="Adicionar evento" aria-label="Adicionar evento">+</button>
+        </form>
+      </section>
+
+      <div class="grupo-titulo">As minhas ementas</div>
+      <div id="listaFiltros"></div>
+
+      <div class="lateral-rodape">
+        <button class="btn" id="btnExportar">Exportar</button>
+        <button class="btn" id="btnImportar">Importar</button>
+        <input id="entradaImportar" type="file" accept="application/json,.json" hidden>
+      </div>
+    </aside>
+
+    <main class="conteudo">
+      <div class="cabecalho-vista">
+        <div class="navegacao">
+          <button class="btn btn-icone" id="btnAntes" title="Anterior" aria-label="Anterior">‹</button>
+          <button class="btn btn-icone" id="btnDepois" title="Seguinte" aria-label="Seguinte">›</button>
+        </div>
+        <button class="btn" id="btnHoje">Hoje</button>
+        <h1 id="tituloVista"></h1>
+        <div class="espaco"></div>
+        <select class="seletor-vista" id="seletorVista" aria-label="Vista do calendário">
+          <option value="mes">Mês</option>
+          <option value="semana">Semana</option>
+          <option value="agenda">Agenda</option>
+        </select>
+      </div>
+      <div class="grade grade-dias-semana" id="gradeDias"></div>
+      <div id="conteudoVista"></div>
+    </main>
+  </div>
+
+  <div class="fundo-modal" id="fundoModal" hidden><div class="modal" id="modalCorpo"></div></div>
+  <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+  <script src="js/armazenamento.js"></script>
+  <script src="js/comum.js"></script>
+  <script src="js/calendario.js"></script>
+</body>
+</html>
