@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1a73e8">
+  <title>Gestor de Ementas</title>
+  <style>/* Estilo inspirado no Google Calendar: minimalista, claro e responsivo. */
+:root {
+  --fundo: #ffffff;
+  --fundo-secundario: #f7f9fc;
+  --fundo-lateral: #fcfcfe;
+  --borda: #e0e3e8;
+  --borda-forte: #c9ced6;
+  --texto: #202124;
+  --texto-secundario: #5f6368;
+  --texto-suave: #80868b;
+  --primaria: #1a73e8;
+  --primaria-escura: #1765cc;
+  --primaria-clara: #e8f0fe;
+  --perigo: #d93025;
+  --sombra: 0 2px 8px rgba(60, 64, 67, .18);
+  --sombra-grande: 0 12px 36px rgba(60, 64, 67, .28);
+  --raio: 10px;
+}
+
+html[data-tema="escuro"] {
+  --fundo: #202124;
+  --fundo-secundario: #292a2d;
+  --fundo-lateral: #262729;
+  --borda: #3c4043;
+  --borda-forte: #5f6368;
+  --texto: #e8eaed;
+  --texto-secundario: #bdc1c6;
+  --texto-suave: #9aa0a6;
+  --primaria-clara: #28364d;
+  --sombra: 0 2px 8px rgba(0, 0, 0, .5);
+  --sombra-grande: 0 12px 36px rgba(0, 0, 0, .6);
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+  font-size: 14px;
+  color: var(--texto);
+  background: var(--fundo);
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--primaria); text-decoration: none; }
+
+/* ---------- Estrutura ---------- */
+.app {
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr);
+  grid-template-rows: 64px minmax(0, 1fr);
+  height: 100vh;
+  overflow: hidden;
+}
+
+.barra-superior {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--borda);
+  background: var(--fundo);
+  z-index: 20;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 218px;
+  font-size: 19px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.marca .simbolo {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--primaria);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.marca small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--texto-suave);
+  letter-spacing: .3px;
+}
+
+.pesquisa {
+  position: relative;
+  flex: 1;
+  max-width: 660px;
+}
+
+.pesquisa input {
+  width: 100%;
+  height: 42px;
+  padding: 0 14px 0 42px;
+  border: 1px solid transparent;
+  border-radius: 22px;
+  background: var(--fundo-secundario);
+  outline: none;
+}
+
+.pesquisa input:focus {
+  background: var(--fundo);
+  border-color: var(--borda-forte);
+  box-shadow: var(--sombra);
+}
+
+.pesquisa::before {
+  content: '⌕';
+  position: absolute;
+  left: 15px;
+  top: 6px;
+  font-size: 24px;
+  color: var(--texto-secundario);
+}
+
+.barra-acoes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.barra-lateral {
+  grid-row: 2;
+  overflow-y: auto;
+  padding: 16px 12px 24px;
+  border-right: 1px solid var(--borda);
+  background: var(--fundo-lateral);
+}
+
+.conteudo {
+  grid-row: 2;
+  min-width: 0;
+  overflow: auto;
+  background: var(--fundo);
+}
+
+.menus {
+  display: none;
+}
+
+/* ---------- Botões ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--texto);
+  white-space: nowrap;
+  transition: background .15s, box-shadow .15s;
+}
+
+.btn:hover { background: rgba(95, 99, 104, .10); }
+.btn.ativo { background: var(--primaria-clara); color: var(--primaria); }
+.btn:focus-visible { outline: 2px solid var(--primaria); outline-offset: 2px; }
+
+.btn-criar {
+  width: 100%;
+  height: 50px;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 0 18px;
+  margin-bottom: 20px;
+  border-radius: 26px;
+  background: var(--primaria);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: 0 2px 6px rgba(26, 115, 232, .35);
+}
+
+.btn-criar:hover { background: var(--primaria-escura); }
+.btn-criar .mais { font-size: 26px; line-height: 1; font-weight: 300; }
+
+.btn-primario {
+  background: var(--primaria);
+  color: #fff;
+  border-radius: 16px;
+}
+.btn-primario:hover { background: var(--primaria-escura); }
+
+.btn-contorno { border-color: var(--borda-forte); border-radius: 16px; }
+.btn-perigo { color: var(--perigo); }
+.btn-pequeno { min-height: 28px; padding: 0 10px; font-size: 12px; }
+.btn-icone {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 18px;
+}
+
+/* ---------- Mini calendário ---------- */
+.mini-calendario { margin-bottom: 18px; }
+
+.mini-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 8px;
+  font-size: 13px;
+  color: var(--texto-secundario);
+}
+
+.mini-cabecalho strong { color: var(--texto); font-weight: 500; }
+
+.mini-grade {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.mini-dia-semana {
+  text-align: center;
+  padding: 4px 0;
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+
+.mini-dia {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+  padding-bottom: 4px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 12px;
+}
+
+.mini-numero { line-height: 1; }
+.mini-pontos {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+.mini-pontos i { width: 3px; height: 3px; border-radius: 50%; }
+
+.mini-dia:hover { background: rgba(95, 99, 104, .12); }
+.mini-dia.fora-mes { color: var(--texto-suave); }
+.mini-dia.hoje { border: 1px solid var(--primaria); color: var(--primaria); }
+.mini-dia.selecionado,
+.mini-dia.selecionado:hover { background: var(--primaria); color: #fff; }
+
+/* ---------- Painel do dia selecionado ---------- */
+.painel-dia {
+  margin: 0 0 18px;
+  padding: 10px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--fundo);
+}
+
+.painel-dia-cabecalho { display: flex; align-items: center; gap: 2px; margin-bottom: 6px; }
+.painel-dia-cabecalho strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.painel-dia-lista { display: flex; flex-direction: column; max-height: 210px; overflow-y: auto; }
+.painel-vazio { margin: 4px 2px 8px; color: var(--texto-suave); font-size: 12px; }
+
+.item-dia { display: flex; align-items: center; border-bottom: 1px solid var(--borda); }
+.item-dia:last-child { border-bottom: none; }
+.item-dia-nome {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+}
+.item-dia-nome:hover { background: var(--fundo-secundario); }
+.item-dia-ponto { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.item-dia-texto { min-width: 0; }
+.item-dia-texto strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+}
+.item-dia-texto small { display: block; color: var(--texto-suave); font-size: 10px; }
+
+.btn-apagar {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+.btn-apagar:hover { background: rgba(217, 48, 37, .12); color: var(--perigo); }
+
+.painel-dia-form { display: flex; gap: 4px; margin-top: 8px; }
+.painel-dia-form input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 6px;
+  background: var(--fundo);
+  font-size: 12px;
+  outline: none;
+}
+.painel-dia-form input:focus { border-color: var(--primaria); }
+
+/* ---------- Filtros ---------- */
+.grupo-titulo {
+  padding: 8px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.filtro {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 16px;
+  background: transparent;
+  text-align: left;
+}
+
+.filtro:hover { background: rgba(95, 99, 104, .10); }
+.filtro .quadrado { width: 13px; height: 13px; border-radius: 3px; flex: none; }
+.filtro.inativo { opacity: .45; }
+.filtro .contador { margin-left: auto; color: var(--texto-suave); font-size: 12px; }
+
+.lateral-rodape {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--borda);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.lateral-rodape .btn { font-size: 12px; min-height: 30px; padding: 0 10px; }
+
+/* ---------- Sincronização ---------- */
+.sincronizacao { margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--borda); }
+.sincronizacao-corpo { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px; }
+.sincronizacao-corpo input {
+  flex: 1 1 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 6px;
+  background: var(--fundo);
+  font-size: 12px;
+  outline: none;
+}
+.sincronizacao-corpo input:focus { border-color: var(--primaria); }
+.sincronizacao-estado {
+  flex: 1 1 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--texto-secundario);
+  font-size: 12px;
+}
+.sincronizacao-acoes { display: flex; flex-wrap: wrap; gap: 4px; }
+.sincronizacao-acoes .btn { font-size: 12px; min-height: 30px; padding: 0 10px; }
+
+/* ---------- Cabeçalho do calendário ---------- */
+.cabecalho-vista {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 24px;
+  background: var(--fundo);
+  border-bottom: 1px solid var(--borda);
+}
+
+.cabecalho-vista h1 {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.navegacao { display: flex; align-items: center; gap: 2px; }
+.cabecalho-vista .espaco { flex: 1; }
+
+.seletor-vista,
+.campo {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 6px;
+  background: var(--fundo);
+}
+
+/* ---------- Grade mensal ---------- */
+.grade {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.grade-dias-semana {
+  position: sticky;
+  top: 73px;
+  z-index: 9;
+  background: var(--fundo);
+  border-bottom: 1px solid var(--borda);
+}
+
+.grade-dias-semana div {
+  padding: 8px 10px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  color: var(--texto-secundario);
+}
+
+.celula-dia {
+  position: relative;
+  min-height: 108px;
+  padding: 6px;
+  border-right: 1px solid var(--borda);
+  border-bottom: 1px solid var(--borda);
+  background: var(--fundo);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.celula-dia:nth-child(7n) { border-right: none; }
+.celula-dia:hover { background: var(--fundo-secundario); }
+.celula-dia.fora-mes { background: var(--fundo-secundario); }
+.celula-dia.fora-mes .numero-dia { color: var(--texto-suave); }
+.celula-dia.hoje .numero-dia {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: -2px;
+  border-radius: 50%;
+  background: var(--primaria);
+  color: #fff;
+  font-weight: 600;
+}
+
+.numero-dia { font-size: 12px; margin-bottom: 4px; }
+
+.lista-eventos { display: flex; flex-direction: column; gap: 3px; }
+
+.chip-evento {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 19px;
+  padding: 2px 6px;
+  border: none;
+  border-radius: 4px;
+  background: var(--primaria-clara);
+  color: var(--texto);
+  font-size: 11px;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.chip-evento:hover { filter: brightness(.94); }
+.chip-evento .ponto { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.chip-evento .titulo { overflow: hidden; text-overflow: ellipsis; }
+.chip-evento .hora { margin-left: auto; color: var(--texto-suave); font-size: 10px; }
+.chip-evento.dia-inteiro { background: transparent; font-weight: 500; }
+
+.mais-eventos {
+  border: none;
+  background: transparent;
+  color: var(--texto-secundario);
+  font-size: 11px;
+  text-align: left;
+  padding: 1px 4px;
+}
+.mais-eventos:hover { text-decoration: underline; }
+
+/* ---------- Vista semana e agenda ---------- */
+.coluna-dia {
+  min-height: 420px;
+  padding: 10px;
+  border-right: 1px solid var(--borda);
+  border-bottom: 1px solid var(--borda);
+}
+
+.coluna-dia:nth-child(7n) { border-right: none; }
+.coluna-cabecalho { text-align: center; margin-bottom: 10px; }
+.coluna-cabecalho .dia { display: block; font-size: 11px; color: var(--texto-secundario); text-transform: uppercase; }
+.coluna-cabecalho .numero {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: 2px auto;
+  border-radius: 50%;
+  font-size: 20px;
+}
+.coluna-cabecalho.hoje .numero { background: var(--primaria); color: #fff; }
+.coluna-dia .lista-eventos { gap: 6px; }
+
+.cartao-evento {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--borda);
+  border-left: 4px solid var(--primaria);
+  border-radius: 6px;
+  background: var(--fundo);
+  text-align: left;
+}
+.cartao-evento:hover { background: var(--fundo-secundario); }
+.cartao-evento strong { display: block; font-size: 13px; font-weight: 500; }
+.cartao-evento span { font-size: 11px; color: var(--texto-secundario); }
+.btn-add-dia {
+  width: 100%;
+  margin-top: 8px;
+  border: none;
+  background: transparent;
+  color: var(--texto-suave);
+  font-size: 12px;
+  text-align: left;
+  padding: 4px 6px;
+}
+.btn-add-dia:hover { color: var(--primaria); background: var(--primaria-clara); border-radius: 4px; }
+
+.agenda-lista { padding: 20px 24px 60px; max-width: 900px; }
+.agenda-dia { margin-bottom: 22px; }
+.agenda-data { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.agenda-data .num { font-size: 30px; font-weight: 300; }
+.agenda-linha {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  margin-bottom: 6px;
+  cursor: pointer;
+}
+.agenda-linha:hover { background: var(--fundo-secundario); }
+.agenda-linha .faixa { width: 4px; align-self: stretch; border-radius: 2px; }
+.agenda-linha .hora { width: 100px; flex: none; color: var(--texto-secundario); font-size: 12px; }
+.agenda-linha .nome { flex: 1; }
+
+.vazio {
+  padding: 48px 20px;
+  text-align: center;
+  color: var(--texto-suave);
+}
+.vazio .grande { font-size: 38px; margin-bottom: 8px; }
+
+/* ---------- Ementas ---------- */
+.pagina-ementas { padding: 20px 24px 60px; }
+.titulo-pagina { margin: 0 0 4px; font-size: 24px; font-weight: 400; }
+.subtitulo-pagina { margin: 0 0 18px; color: var(--texto-secundario); }
+
+.abas { display: flex; gap: 4px; border-bottom: 1px solid var(--borda); margin-bottom: 20px; }
+.aba {
+  padding: 10px 16px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--texto-secundario);
+}
+.aba.ativa { color: var(--primaria); border-bottom-color: var(--primaria); font-weight: 500; }
+
+.filtros-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 18px; }
+.chave { padding: 6px 13px; border: 1px solid var(--borda-forte); border-radius: 16px; background: transparent; font-size: 12px; }
+.chave.ativa { background: var(--primaria-clara); border-color: var(--primaria); color: var(--primaria); }
+
+.cartoes-ementas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+  gap: 14px;
+}
+
+.cartao-ementa {
+  border: 1px solid var(--borda);
+  border-top: 4px solid var(--primaria);
+  border-radius: var(--raio);
+  padding: 16px;
+  background: var(--fundo);
+  box-shadow: 0 1px 2px rgba(60, 64, 67, .08);
+}
+.cartao-ementa:hover { box-shadow: var(--sombra); }
+.cartao-ementa h3 { margin: 0 0 6px; font-size: 16px; font-weight: 500; }
+.etiqueta {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 12px;
+  background: var(--primaria-clara);
+  color: var(--primaria);
+  font-size: 11px;
+  margin-bottom: 10px;
+}
+.cartao-ementa .meta { color: var(--texto-suave); font-size: 12px; margin-bottom: 8px; }
+.cartao-ementa .ingredientes {
+  color: var(--texto-secundario);
+  font-size: 13px;
+  line-height: 1.5;
+  min-height: 38px;
+  margin-bottom: 14px;
+  white-space: pre-line;
+}
+.cartao-acoes { display: flex; flex-wrap: wrap; gap: 4px; }
+
+.plano-cabecalho { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.plano-grade { display: grid; grid-template-columns: repeat(7, minmax(150px, 1fr)); gap: 10px; overflow-x: auto; padding-bottom: 10px; }
+.plano-coluna { border: 1px solid var(--borda); border-radius: 10px; padding: 10px; background: var(--fundo-secundario); }
+.plano-coluna.hoje { border-color: var(--primaria); }
+.plano-coluna h3 { margin: 0 0 10px; font-size: 13px; font-weight: 500; text-align: center; }
+.plano-coluna label { display: block; font-size: 11px; color: var(--texto-secundario); margin: 8px 0 3px; }
+.plano-coluna select { width: 100%; height: 34px; border: 1px solid var(--borda-forte); border-radius: 6px; background: var(--fundo); padding: 0 6px; font-size: 12px; }
+
+/* ---------- Modal ---------- */
+.fundo-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(32, 33, 36, .50);
+}
+.fundo-modal[hidden] { display: none; }
+
+.modal {
+  width: min(560px, 100%);
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 22px 24px;
+  border-radius: 14px;
+  background: var(--fundo);
+  box-shadow: var(--sombra-grande);
+}
+.modal h2 { margin: 0 0 16px; font-size: 20px; font-weight: 500; }
+.modal .linha { display: flex; gap: 12px; }
+.modal .linha > * { flex: 1; min-width: 0; }
+.modal label { display: block; margin: 12px 0 5px; font-size: 12px; color: var(--texto-secundario); }
+.modal input[type="text"],
+.modal input[type="date"],
+.modal input[type="time"],
+.modal select,
+.modal textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 6px;
+  background: var(--fundo);
+  outline: none;
+}
+.modal input:focus, .modal select:focus, .modal textarea:focus { border-color: var(--primaria); }
+.modal textarea { resize: vertical; min-height: 70px; }
+.modal .opcao { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; }
+.modal .opcao input { width: auto; }
+.modal-acoes { display: flex; align-items: center; gap: 8px; margin-top: 22px; }
+.modal-acoes .espaco { flex: 1; }
+
+.aviso {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  z-index: 200;
+  transform: translateX(-50%) translateY(20px);
+  padding: 12px 20px;
+  border-radius: 8px;
+  background: #323232;
+  color: #fff;
+  box-shadow: var(--sombra);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s, transform .2s;
+}
+.aviso.mostrar { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 900px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .marca { min-width: 0; font-size: 16px; }
+  .marca small { display: none; }
+  .menus { display: inline-flex; }
+  .barra-lateral {
+    position: fixed;
+    top: 64px;
+    bottom: 0;
+    left: 0;
+    width: 270px;
+    z-index: 30;
+    transform: translateX(-105%);
+    transition: transform .2s;
+    box-shadow: var(--sombra);
+  }
+  .barra-lateral.aberta { transform: translateX(0); }
+  .grade-dias-semana { top: 64px; }
+  .celula-dia { min-height: 86px; }
+  .cabecalho-vista { padding: 10px 14px; gap: 8px; }
+  .cabecalho-vista h1 { font-size: 19px; }
+  .pagina-ementas { padding: 16px 14px 50px; }
+  .agenda-lista { padding: 16px 14px 50px; }
+}
+
+@media (max-width: 600px) {
+  .barra-superior { padding: 0 12px; gap: 8px; }
+  .pesquisa { max-width: none; }
+  .barra-acoes .texto-oculto { display: none; }
+  .grade, .grade-dias-semana { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .celula-dia { min-height: 66px; padding: 3px; }
+  .chip-evento { padding: 1px 3px; min-height: 15px; font-size: 10px; }
+  .chip-evento .hora, .chip-evento .ponto { display: none; }
+  .coluna-dia { min-height: 220px; padding: 5px; }
+  .modal .linha { flex-direction: column; gap: 0; }
+}
+
+@media print {
+  .barra-superior, .barra-lateral, .cabecalho-vista .navegacao, .btn { display: none !important; }
+  .app { display: block; height: auto; }
+  .conteudo { overflow: visible; }
+}
+
+
+[hidden] { display: none !important; }
+.pagina { height: 100vh; }
+</style>
+</head>
+<body>
+  <div class="pagina" id="app-ementas">
+  <div class="app">
+    <header class="barra-superior">
+      <button class="btn btn-icone menus" id="btnMenu" title="Menu" aria-label="Abrir menu">☰</button>
+      <div class="marca">
+        <span class="simbolo">F</span>
+        <span>Gestor de Ementas<small>EMENTAS</small></span>
+      </div>
+      <div class="pesquisa">
+        <input id="pesquisa" type="search" placeholder="Pesquisar ementas" aria-label="Pesquisar ementas">
+      </div>
+      <div class="barra-acoes">
+        <button class="btn btn-icone" id="btnTema" title="Mudar tema" aria-label="Mudar tema">🌙</button>
+        <a class="btn ativo" href="#" data-ir="ementas">Ementas</a>
+        <a class="btn" href="#" data-ir="calendario">Calendário</a>
+      </div>
+    </header>
+
+    <aside class="barra-lateral" id="lateral">
+      <button class="btn btn-criar" id="btnNovaEmenta"><span class="mais">+</span> Nova ementa</button>
+      <div class="grupo-titulo">Tipos de ementa</div>
+      <div id="listaTipos"></div>
+      <div class="lateral-rodape">
+        <button class="btn" id="btnExportar">Exportar</button>
+        <button class="btn" id="btnImportar">Importar</button>
+        <input id="entradaImportar" type="file" accept="application/json,.json" hidden>
+      </div>
+    </aside>
+
+    <main class="conteudo">
+      <div class="pagina-ementas">
+        <h1 class="titulo-pagina">Ementas</h1>
+        <p class="subtitulo-pagina">Organiza receitas, planeia a semana e leva tudo ao calendário.</p>
+
+        <div class="abas">
+          <button class="aba ativa" id="abaReceitas">Receitas</button>
+          <button class="aba" id="abaPlano">Plano semanal</button>
+        </div>
+
+        <div id="painelReceitas">
+          <div class="filtros-linha" id="chavesTipo"></div>
+          <div class="cartoes-ementas" id="cartoes"></div>
+        </div>
+
+        <div id="painelPlano" hidden>
+          <div class="plano-cabecalho">
+            <button class="btn btn-icone" id="planoAntes" title="Semana anterior" aria-label="Semana anterior">‹</button>
+            <strong id="planoTitulo"></strong>
+            <button class="btn btn-icone" id="planoDepois" title="Semana seguinte" aria-label="Semana seguinte">›</button>
+            <div class="espaco" style="flex:1"></div>
+            <button class="btn btn-contorno" id="btnSincronizar">Sincronizar com calendário</button>
+          </div>
+          <div class="plano-grade" id="planoGrade"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="fundo-modal" id="fundoModal" hidden><div class="modal" id="modalCorpo"></div></div>
+  <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+  
+  
+  
+  
+</div>
+  <div class="pagina" id="app-calendario" hidden>
+  <div class="app">
+    <header class="barra-superior">
+      <button class="btn btn-icone menus" id="cal-btnMenu" title="Menu" aria-label="Abrir menu">☰</button>
+      <div class="marca">
+        <span class="simbolo">F</span>
+        <span>Gestor de Ementas<small>CALENDÁRIO</small></span>
+      </div>
+      <div class="pesquisa">
+        <input id="cal-pesquisa" type="search" placeholder="Pesquisar eventos" aria-label="Pesquisar eventos">
+      </div>
+      <div class="barra-acoes">
+        <button class="btn btn-icone" id="cal-btnTema" title="Mudar tema" aria-label="Mudar tema">🌙</button>
+        <a class="btn" href="#" data-ir="ementas">Ementas</a>
+        <a class="btn ativo" href="#" data-ir="calendario">Calendário</a>
+      </div>
+    </header>
+
+    <aside class="barra-lateral" id="cal-lateral">
+      <button class="btn btn-criar" id="cal-btnNovoEvento"><span class="mais">+</span> Criar evento</button>
+
+      <div class="mini-calendario">
+        <div class="mini-cabecalho">
+          <strong id="cal-miniTitulo"></strong>
+          <span>
+            <button class="btn btn-icone btn-pequeno" id="cal-miniAntes" title="Mês anterior" aria-label="Mês anterior">‹</button>
+            <button class="btn btn-icone btn-pequeno" id="cal-miniDepois" title="Mês seguinte" aria-label="Mês seguinte">›</button>
+          </span>
+        </div>
+        <div class="mini-grade" id="cal-miniGrade"></div>
+      </div>
+
+      <section class="painel-dia" aria-labelledby="diaTitulo">
+        <div class="painel-dia-cabecalho">
+          <strong id="cal-diaTitulo">Dia selecionado</strong>
+          <button class="btn btn-icone btn-pequeno" id="cal-diaAntes" title="Dia anterior" aria-label="Dia anterior">‹</button>
+          <button class="btn btn-icone btn-pequeno" id="cal-diaDepois" title="Dia seguinte" aria-label="Dia seguinte">›</button>
+        </div>
+        <div class="painel-dia-lista" id="cal-diaLista"></div>
+        <form class="painel-dia-form" id="cal-diaForm">
+          <input id="cal-diaNovaTitulo" type="text" placeholder="Adicionar evento rápido" aria-label="Título do novo evento" maxlength="100">
+          <button class="btn btn-primario btn-pequeno" type="submit" title="Adicionar evento" aria-label="Adicionar evento">+</button>
+        </form>
+      </section>
+
+      <div class="grupo-titulo">As minhas ementas</div>
+      <div id="cal-listaFiltros"></div>
+
+      <div class="lateral-rodape">
+        <button class="btn" id="cal-btnExportar">Exportar</button>
+        <button class="btn" id="cal-btnImportar">Importar</button>
+        <input id="cal-entradaImportar" type="file" accept="application/json,.json" hidden>
+      </div>
+    </aside>
+
+    <main class="conteudo">
+      <div class="cabecalho-vista">
+        <div class="navegacao">
+          <button class="btn btn-icone" id="cal-btnAntes" title="Anterior" aria-label="Anterior">‹</button>
+          <button class="btn btn-icone" id="cal-btnDepois" title="Seguinte" aria-label="Seguinte">›</button>
+        </div>
+        <button class="btn" id="cal-btnHoje">Hoje</button>
+        <h1 id="cal-tituloVista"></h1>
+        <div class="espaco"></div>
+        <select class="seletor-vista" id="cal-seletorVista" aria-label="Vista do calendário">
+          <option value="mes">Mês</option>
+          <option value="semana">Semana</option>
+          <option value="agenda">Agenda</option>
+        </select>
+      </div>
+      <div class="grade grade-dias-semana" id="cal-gradeDias"></div>
+      <div id="cal-conteudoVista"></div>
+    </main>
+  </div>
+
+
+  
+  
+  
+  
+</div>
+  <script>/* Armazenamento partilhado entre ementas.html e calendario.html.
+   Funciona com file:// e dentro do WebView do APK. */
+(function (global) {
+  'use strict';
+
+  var CHAVE = 'gestao-ementas-v1';
+
+  var CATEGORIAS = [
+    { id: 'almoco', nome: 'Almoço', cor: '#1a73e8' },
+    { id: 'jantar', nome: 'Jantar', cor: '#188038' },
+    { id: 'sobremesa', nome: 'Sobremesa', cor: '#f9ab00' },
+    { id: 'compras', nome: 'Compras', cor: '#e37400' },
+    { id: 'outros', nome: 'Outros', cor: '#9334e6' }
+  ];
+
+  var TIPOS = [
+    { id: 'almoco', nome: 'Almoço', cor: '#1a73e8' },
+    { id: 'jantar', nome: 'Jantar', cor: '#188038' },
+    { id: 'sobremesa', nome: 'Sobremesa', cor: '#f9ab00' },
+    { id: 'lanche', nome: 'Lanche', cor: '#d93025' }
+  ];
+
+  function estadoPadrao() {
+    return {
+      versao: 1,
+      ementas: [],
+      eventos: [],
+      plano: {},
+      preferencias: { tema: 'claro' },
+      categoriasVisiveis: CATEGORIAS.map(function (c) { return c.id; })
+    };
+  }
+
+  function carregar() {
+    var base = estadoPadrao();
+    try {
+      var bruto = global.localStorage.getItem(CHAVE);
+      if (!bruto) return base;
+      var dados = JSON.parse(bruto);
+      if (!dados || typeof dados !== 'object') return base;
+      return {
+        versao: 1,
+        ementas: Array.isArray(dados.ementas) ? dados.ementas : [],
+        eventos: Array.isArray(dados.eventos) ? dados.eventos : [],
+        plano: dados.plano && typeof dados.plano === 'object' ? dados.plano : {},
+        preferencias: Object.assign(base.preferencias, dados.preferencias || {}),
+        categoriasVisiveis: Array.isArray(dados.categoriasVisiveis)
+          ? dados.categoriasVisiveis : base.categoriasVisiveis
+      };
+    } catch (erro) {
+      console.warn('Não foi possível ler os dados guardados:', erro);
+      return base;
+    }
+  }
+
+  function guardar(dados) {
+    try {
+      global.localStorage.setItem(CHAVE, JSON.stringify(dados));
+      return true;
+    } catch (erro) {
+      console.warn('Não foi possível guardar os dados:', erro);
+      return false;
+    }
+  }
+
+  function novoId() {
+    return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  }
+
+  function categoria(id) {
+    return CATEGORIAS.find(function (c) { return c.id === id; }) ||
+      { id: 'outros', nome: 'Outros', cor: '#5f6368' };
+  }
+
+  function tipo(id) {
+    return TIPOS.find(function (t) { return t.id === id; }) ||
+      { id: 'outros', nome: 'Outros', cor: '#5f6368' };
+  }
+
+  function exportar() {
+    var dados = carregar();
+    var blob = new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'ementas-calendario-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function importar(texto) {
+    var dados = JSON.parse(texto);
+    if (!dados || !Array.isArray(dados.ementas) || !Array.isArray(dados.eventos)) {
+      throw new Error('Ficheiro inválido');
+    }
+    guardar(Object.assign(estadoPadrao(), dados));
+    return true;
+  }
+
+  global.AppDados = {
+    CHAVE: CHAVE,
+    CATEGORIAS: CATEGORIAS,
+    TIPOS: TIPOS,
+    carregar: carregar,
+    guardar: guardar,
+    novoId: novoId,
+    categoria: categoria,
+    tipo: tipo,
+    exportar: exportar,
+    importar: importar
+  };
+})(window);
+
+/* Utilitários e comportamento comum às duas páginas. */
+(function (global) {
+  'use strict';
+
+  var DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+  var MESES = [
+    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+  ];
+
+  function $(seletor, raiz) { return (raiz || document).querySelector(seletor); }
+  function $$(seletor, raiz) {
+    return Array.prototype.slice.call((raiz || document).querySelectorAll(seletor));
+  }
+
+  function escapar(valor) {
+    return String(valor == null ? '' : valor)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function dois(n) { return String(n).padStart(2, '0'); }
+
+  function paraISO(data) {
+    return data.getFullYear() + '-' + dois(data.getMonth() + 1) + '-' + dois(data.getDate());
+  }
+
+  function deISO(iso) {
+    var partes = String(iso || '').split('-').map(Number);
+    return new Date(partes[0], (partes[1] || 1) - 1, partes[2] || 1);
+  }
+
+  function hojeISO() { return paraISO(new Date()); }
+
+  function addDias(data, quantos) {
+    var copia = new Date(data.getTime());
+    copia.setDate(copia.getDate() + quantos);
+    return copia;
+  }
+
+  function inicioSemana(data) {
+    var copia = new Date(data.getFullYear(), data.getMonth(), data.getDate());
+    copia.setDate(copia.getDate() - ((copia.getDay() + 6) % 7));
+    return copia;
+  }
+
+  function diasNoMes(ano, mes) { return new Date(ano, mes + 1, 0).getDate(); }
+
+  function dataCurta(iso) {
+    var d = deISO(iso);
+    return d.getDate() + ' ' + MESES[d.getMonth()].slice(0, 3);
+  }
+
+  function dataLonga(iso) {
+    var d = deISO(iso);
+    return d.getDate() + ' de ' + MESES[d.getMonth()] + ' de ' + d.getFullYear();
+  }
+
+  function horaEvento(evento) {
+    if (evento.diaInteiro) return 'Todo o dia';
+    if (evento.inicio && evento.fim) return evento.inicio + ' – ' + evento.fim;
+    return evento.inicio || 'Todo o dia';
+  }
+
+  var temporizadorAviso;
+  function aviso(mensagem) {
+    var el = $('#aviso');
+    if (!el) return;
+    el.textContent = mensagem;
+    el.classList.add('mostrar');
+    clearTimeout(temporizadorAviso);
+    temporizadorAviso = setTimeout(function () { el.classList.remove('mostrar'); }, 2600);
+  }
+
+  function aplicarTema(tema) {
+    document.documentElement.setAttribute('data-tema', tema === 'escuro' ? 'escuro' : 'claro');
+    var botao = $('#btnTema');
+    if (botao) botao.textContent = tema === 'escuro' ? '☀️' : '🌙';
+  }
+
+  function alternarTema() {
+    var dados = AppDados.carregar();
+    dados.preferencias.tema = dados.preferencias.tema === 'escuro' ? 'claro' : 'escuro';
+    AppDados.guardar(dados);
+    aplicarTema(dados.preferencias.tema);
+  }
+
+  function abrirModal(html, aoAbrir) {
+    var fundo = $('#fundoModal');
+    var corpo = $('#modalCorpo');
+    if (!fundo || !corpo) return;
+    corpo.innerHTML = html;
+    fundo.hidden = false;
+    if (typeof aoAbrir === 'function') aoAbrir(corpo);
+    var primeiro = corpo.querySelector('input, select, textarea, button');
+    if (primeiro) primeiro.focus();
+  }
+
+  function fecharModal() {
+    var fundo = $('#fundoModal');
+    if (fundo) fundo.hidden = true;
+  }
+
+  function iniciar(opcoes) {
+    opcoes = opcoes || {};
+    var raiz = opcoes.raiz || document;
+    var dados = AppDados.carregar();
+    aplicarTema(dados.preferencias.tema);
+
+    var botaoTema = $('#btnTema', raiz);
+    if (botaoTema) botaoTema.addEventListener('click', alternarTema);
+
+    var botaoMenu = $('#btnMenu', raiz);
+    var lateral = $('#lateral', raiz);
+    if (botaoMenu && lateral) {
+      botaoMenu.addEventListener('click', function () { lateral.classList.toggle('aberta'); });
+      document.addEventListener('click', function (evento) {
+        if (!lateral.contains(evento.target) && evento.target !== botaoMenu &&
+            !botaoMenu.contains(evento.target)) lateral.classList.remove('aberta');
+      });
+    }
+
+    var pesquisa = $('#pesquisa', raiz);
+    if (pesquisa && typeof opcoes.aoPesquisar === 'function') {
+      pesquisa.addEventListener('input', function () { opcoes.aoPesquisar(pesquisa.value.trim()); });
+    }
+
+    var fundo = $('#fundoModal', raiz) || $('#fundoModal');
+    if (fundo) {
+      fundo.addEventListener('click', function (evento) {
+        if (evento.target === fundo) fecharModal();
+      });
+    }
+    document.addEventListener('keydown', function (evento) {
+      if (evento.key === 'Escape') {
+        fecharModal();
+        if (lateral) lateral.classList.remove('aberta');
+      }
+    });
+
+    var btnExportar = $('#btnExportar', raiz);
+    if (btnExportar) btnExportar.addEventListener('click', function () {
+      AppDados.exportar();
+      aviso('Dados exportados.');
+    });
+
+    var btnImportar = $('#btnImportar', raiz);
+    var entradaImportar = $('#entradaImportar', raiz);
+    if (btnImportar && entradaImportar) {
+      btnImportar.addEventListener('click', function () { entradaImportar.click(); });
+      entradaImportar.addEventListener('change', function () {
+        var ficheiro = entradaImportar.files && entradaImportar.files[0];
+        if (!ficheiro) return;
+        var leitor = new FileReader();
+        leitor.onload = function () {
+          try {
+            AppDados.importar(leitor.result);
+            aviso('Dados importados. A actualizar…');
+            setTimeout(function () { location.reload(); }, 500);
+          } catch (erro) {
+            aviso('Não foi possível importar o ficheiro.');
+          }
+        };
+        leitor.readAsText(ficheiro);
+        entradaImportar.value = '';
+      });
+    }
+  }
+
+  global.AppUI = {
+    DIAS: DIAS,
+    MESES: MESES,
+    $: $,
+    $$: $$,
+    escapar: escapar,
+    paraISO: paraISO,
+    deISO: deISO,
+    hojeISO: hojeISO,
+    addDias: addDias,
+    inicioSemana: inicioSemana,
+    diasNoMes: diasNoMes,
+    dataCurta: dataCurta,
+    dataLonga: dataLonga,
+    horaEvento: horaEvento,
+    aviso: aviso,
+    aplicarTema: aplicarTema,
+    abrirModal: abrirModal,
+    fecharModal: fecharModal,
+    iniciar: iniciar
+  };
+})(window);
+</script>
+  <script>/* Gestão de receitas, plano semanal e integração com o calendário. */
+(function () {
+  'use strict';
+
+  var U = AppUI;
+  var D = AppDados;
+  var dados;
+  var estado = {
+    aba: 'receitas',
+    tipo: 'todos',
+    termo: '',
+    semana: U.inicioSemana(new Date())
+  };
+
+  function recarregar() { dados = D.carregar(); }
+
+  function ementasFiltradas() {
+    var termo = estado.termo.toLowerCase();
+    return dados.ementas.filter(function (e) {
+      if (estado.tipo !== 'todos' && e.tipo !== estado.tipo) return false;
+      if (!termo) return true;
+      return ((e.nome || '') + ' ' + (e.ingredientes || '') + ' ' + (e.preparacao || ''))
+        .toLowerCase().includes(termo);
+    });
+  }
+
+  /* ---------- Receitas ---------- */
+  function renderTipos() {
+    var html = '<button class="filtro' + (estado.tipo === 'todos' ? '' : ' inativo') +
+      '" data-tipo="todos"><span class="quadrado" style="background:#5f6368"></span><span>Todas</span>' +
+      '<span class="contador">' + dados.ementas.length + '</span></button>';
+    html += D.TIPOS.map(function (t) {
+      var total = dados.ementas.filter(function (e) { return e.tipo === t.id; }).length;
+      return '<button class="filtro' + (estado.tipo === t.id ? '' : ' inativo') + '" data-tipo="' + t.id + '">' +
+        '<span class="quadrado" style="background:' + t.cor + '"></span><span>' + t.nome + '</span>' +
+        '<span class="contador">' + total + '</span></button>';
+    }).join('');
+    var lista = U.$('#listaTipos');
+    lista.innerHTML = html;
+    U.$$('.filtro', lista).forEach(function (botao) {
+      botao.addEventListener('click', function () {
+        estado.tipo = botao.dataset.tipo;
+        renderTipos();
+        renderChaves();
+        renderCartoes();
+      });
+    });
+  }
+
+  function renderChaves() {
+    var html = ['todos'].concat(D.TIPOS.map(function (t) { return t.id; })).map(function (id) {
+      var nome = id === 'todos' ? 'Todas' : D.tipo(id).nome;
+      return '<button class="chave' + (estado.tipo === id ? ' ativa' : '') + '" data-tipo="' + id + '">' +
+        nome + '</button>';
+    }).join('');
+    var linha = U.$('#chavesTipo');
+    linha.innerHTML = html;
+    U.$$('.chave', linha).forEach(function (botao) {
+      botao.addEventListener('click', function () { estado.tipo = botao.dataset.tipo; renderTipos(); renderChaves(); renderCartoes(); });
+    });
+  }
+
+  function renderCartoes() {
+    var lista = ementasFiltradas();
+    if (!lista.length) {
+      U.$('#cartoes').innerHTML = '<div class="vazio" style="grid-column:1/-1"><div class="grande">🍽️</div>' +
+        'Ainda não há ementas aqui.<br><br><button class="btn btn-primario" id="vazioNova">Adicionar ementa</button></div>';
+      U.$('#vazioNova').addEventListener('click', function () { formularioEmenta(); });
+      return;
+    }
+    U.$('#cartoes').innerHTML = lista.map(function (e) {
+      var tipo = D.tipo(e.tipo);
+      return '<article class="cartao-ementa" style="border-top-color:' + tipo.cor + '">' +
+        '<h3>' + U.escapar(e.nome) + '</h3><span class="etiqueta">' + tipo.nome + '</span>' +
+        '<div class="meta">⏱ ' + U.escapar(e.tempo || 'sem tempo definido') + '</div>' +
+        '<div class="ingredientes">' + U.escapar((e.ingredientes || 'Sem ingredientes registados.').slice(0, 180)) + '</div>' +
+        '<div class="cartao-acoes">' +
+        '<button class="btn btn-pequeno btn-primario" data-cal="' + e.id + '">Adicionar ao calendário</button>' +
+        '<button class="btn btn-pequeno" data-edit="' + e.id + '">Editar</button>' +
+        '<button class="btn btn-pequeno btn-perigo" data-apagar="' + e.id + '">Apagar</button>' +
+        '</div></article>';
+    }).join('');
+
+    U.$$('[data-edit]').forEach(function (b) { b.addEventListener('click', function () { formularioEmenta(b.dataset.edit); }); });
+    U.$$('[data-cal]').forEach(function (b) { b.addEventListener('click', function () { formularioCalendario(b.dataset.cal); }); });
+    U.$$('[data-apagar]').forEach(function (b) { b.addEventListener('click', function () {
+      var e = dados.ementas.find(function (x) { return x.id === b.dataset.apagar; });
+      if (!e || !confirm('Apagar a ementa "' + e.nome + '"?')) return;
+      dados.ementas = dados.ementas.filter(function (x) { return x.id !== e.id; });
+      Object.keys(dados.plano).forEach(function (data) {
+        var p = dados.plano[data];
+        if (p.almoco === e.id) p.almoco = '';
+        if (p.jantar === e.id) p.jantar = '';
+      });
+      D.guardar(dados);
+      renderTudo();
+      U.aviso('Ementa apagada.');
+    }); });
+  }
+
+  function opcoesTipos(selecionado) {
+    return D.TIPOS.map(function (t) {
+      return '<option value="' + t.id + '"' + (t.id === selecionado ? ' selected' : '') + '>' + t.nome + '</option>';
+    }).join('');
+  }
+
+  function formularioEmenta(id) {
+    var original = id ? dados.ementas.find(function (e) { return e.id === id; }) : null;
+    if (id && !original) return;
+    var e = original || { nome: '', tipo: 'almoco', tempo: '', ingredientes: '', preparacao: '' };
+    var html = '<form id="formEmenta"><h2>' + (original ? 'Editar ementa' : 'Nova ementa') + '</h2>' +
+      '<label for="emNome">Nome</label><input id="emNome" name="nome" type="text" required maxlength="100" value="' +
+      U.escapar(e.nome) + '" placeholder="Ex.: Bacalhau à Braga">' +
+      '<div class="linha"><div><label for="emTipo">Tipo</label><select id="emTipo" name="tipo">' +
+      opcoesTipos(e.tipo) + '</select></div><div><label for="emTempo">Tempo</label><input id="emTempo" name="tempo" type="text" value="' +
+      U.escapar(e.tempo || '') + '" placeholder="Ex.: 45 min"></div></div>' +
+      '<label for="emIngredientes">Ingredientes (um por linha)</label><textarea id="emIngredientes" name="ingredientes" placeholder="Batatas\nCebola\nAzeite">' +
+      U.escapar(e.ingredientes || '') + '</textarea>' +
+      '<label for="emPreparacao">Preparação</label><textarea id="emPreparacao" name="preparacao" placeholder="Passos da receita…">' +
+      U.escapar(e.preparacao || '') + '</textarea>' +
+      '<div class="modal-acoes"><span class="espaco"></span>' +
+      '<button type="button" class="btn" id="emCancelar">Cancelar</button>' +
+      '<button type="submit" class="btn btn-primario">Guardar</button></div></form>';
+
+    U.abrirModal(html, function (corpo) {
+      corpo.querySelector('#emCancelar').addEventListener('click', U.fecharModal);
+      corpo.querySelector('#formEmenta').addEventListener('submit', function (evento) {
+        evento.preventDefault();
+        var fd = new FormData(evento.target);
+        var registo = {
+          id: original ? original.id : D.novoId(),
+          nome: String(fd.get('nome') || '').trim() || 'Sem nome',
+          tipo: fd.get('tipo'),
+          tempo: String(fd.get('tempo') || '').trim(),
+          ingredientes: String(fd.get('ingredientes') || '').trim(),
+          preparacao: String(fd.get('preparacao') || '').trim()
+        };
+        if (original) Object.assign(original, registo);
+        else dados.ementas.push(registo);
+        D.guardar(dados);
+        if (estado.aba === 'plano') renderPlano();
+        U.fecharModal();
+        renderTudo();
+        U.aviso(original ? 'Ementa actualizada.' : 'Ementa criada.');
+      });
+    });
+  }
+
+  function formularioCalendario(id) {
+    var e = dados.ementas.find(function (x) { return x.id === id; });
+    if (!e) return;
+    var categoria = e.tipo === 'lanche' ? 'sobremesa' : (D.CATEGORIAS.some(function (c) { return c.id === e.tipo; }) ? e.tipo : 'outros');
+    var html = '<form id="formCal"><h2>Adicionar ao calendário</h2>' +
+      '<p style="color:var(--texto-secundario);margin:0 0 8px">' + U.escapar(e.nome) + '</p>' +
+      '<label for="caData">Data</label><input id="caData" name="data" type="date" required value="' + U.hojeISO() + '">' +
+      '<label for="caCategoria">Categoria</label><select id="caCategoria" name="categoria">' +
+      D.CATEGORIAS.map(function (c) {
+        return '<option value="' + c.id + '"' + (c.id === categoria ? ' selected' : '') + '>' + c.nome + '</option>';
+      }).join('') + '</select>' +
+      '<div class="modal-acoes"><span class="espaco"></span>' +
+      '<button type="button" class="btn" id="caCancelar">Cancelar</button>' +
+      '<button type="submit" class="btn btn-primario">Adicionar</button></div></form>';
+
+    U.abrirModal(html, function (corpo) {
+      corpo.querySelector('#caCancelar').addEventListener('click', U.fecharModal);
+      corpo.querySelector('#formCal').addEventListener('submit', function (evento) {
+        evento.preventDefault();
+        var fd = new FormData(evento.target);
+        dados.eventos.push({
+          id: D.novoId(), titulo: e.nome, data: fd.get('data'), diaInteiro: true,
+          inicio: '', fim: '', categoria: fd.get('categoria'), ementaId: e.id,
+          notas: e.ingredientes || ''
+        });
+        D.guardar(dados);
+        U.fecharModal();
+        U.aviso('Ementa adicionada ao calendário.');
+      });
+    });
+  }
+
+  /* ---------- Plano semanal ---------- */
+  function renderPlano() {
+    var inicio = estado.semana;
+    var fim = U.addDias(inicio, 6);
+    U.$('#planoTitulo').textContent = U.dataCurta(U.paraISO(inicio)) + ' – ' + U.dataCurta(U.paraISO(fim)) +
+      ' ' + fim.getFullYear();
+
+    var opcoes = '<option value="">— escolher —</option>' + dados.ementas.map(function (e) {
+      return '<option value="' + e.id + '">' + U.escapar(e.nome) + '</option>';
+    }).join('');
+
+    var html = '';
+    for (var i = 0; i < 7; i++) {
+      var d = U.addDias(inicio, i);
+      var iso = U.paraISO(d);
+      var plano = dados.plano[iso] || {};
+      var hojeClasse = iso === U.hojeISO() ? ' hoje' : '';
+      html += '<div class="plano-coluna' + hojeClasse + '"><h3>' + U.DIAS[i] + ' ' + d.getDate() + '</h3>' +
+        '<label>☀ Almoço</label><select data-dia="' + iso + '" data-refeicao="almoco">' +
+        opcoes.replace('value="' + (plano.almoco || '') + '"', 'value="' + (plano.almoco || '') + '" selected') + '</select>' +
+        '<label>🌙 Jantar</label><select data-dia="' + iso + '" data-refeicao="jantar">' +
+        opcoes.replace('value="' + (plano.jantar || '') + '"', 'value="' + (plano.jantar || '') + '" selected') + '</select></div>';
+    }
+    var grade = U.$('#planoGrade');
+    grade.innerHTML = html;
+    U.$$('select', grade).forEach(function (select) {
+      select.addEventListener('change', function () {
+        var iso = select.dataset.dia;
+        var p = dados.plano[iso] || { almoco: '', jantar: '' };
+        p[select.dataset.refeicao] = select.value;
+        dados.plano[iso] = p;
+        D.guardar(dados);
+        if (p.sincronizado) sincronizar([iso]);
+      });
+    });
+  }
+
+  function sincronizar(dias) {
+    dias.forEach(function (iso) {
+      var p = dados.plano[iso];
+      if (!p) return;
+      dados.eventos = dados.eventos.filter(function (e) {
+        return !(e.origem === 'plano' && e.data === iso);
+      });
+      ['almoco', 'jantar'].forEach(function (refeicao) {
+        if (!p[refeicao]) return;
+        var ementa = dados.ementas.find(function (x) { return x.id === p[refeicao]; });
+        if (!ementa) return;
+        dados.eventos.push({
+          id: D.novoId(), titulo: ementa.nome, data: iso, diaInteiro: true,
+          inicio: '', fim: '', categoria: refeicao, ementaId: ementa.id,
+          notas: 'Plano semanal', origem: 'plano'
+        });
+      });
+      p.sincronizado = true;
+    });
+    D.guardar(dados);
+  }
+
+  function sincronizarSemana() {
+    var dias = [];
+    for (var i = 0; i < 7; i++) dias.push(U.paraISO(U.addDias(estado.semana, i)));
+    var total = dias.reduce(function (n, iso) {
+      var p = dados.plano[iso];
+      return n + (p ? (p.almoco ? 1 : 0) + (p.jantar ? 1 : 0) : 0);
+    }, 0);
+    dados.eventos = dados.eventos.filter(function (e) { return e.origem !== 'plano' || !dias.includes(e.data); });
+    sincronizar(dias);
+    renderPlano();
+    U.aviso(total ? total + ' refeições sincronizadas no calendário.' : 'Semana sem refeições escolhidas.');
+  }
+
+  /* ---------- Arranque ---------- */
+  function renderTudo() {
+    renderTipos();
+    renderChaves();
+    if (estado.aba === 'receitas') renderCartoes();
+    else renderPlano();
+  }
+
+  function trocarAba(aba) {
+    estado.aba = aba;
+    U.$('#abaReceitas').classList.toggle('ativa', aba === 'receitas');
+    U.$('#abaPlano').classList.toggle('ativa', aba === 'plano');
+    U.$('#painelReceitas').hidden = aba !== 'receitas';
+    U.$('#painelPlano').hidden = aba !== 'plano';
+    renderTudo();
+  }
+
+  function iniciar() {
+    recarregar();
+    U.iniciar({ raiz: document.getElementById('app-ementas'), aoPesquisar: function (termo) { estado.termo = termo; if (estado.aba === 'receitas') renderCartoes(); } });
+
+    U.$('#btnNovaEmenta').addEventListener('click', function () { formularioEmenta(); });
+    U.$('#abaReceitas').addEventListener('click', function () { trocarAba('receitas'); });
+    U.$('#abaPlano').addEventListener('click', function () { trocarAba('plano'); });
+    U.$('#planoAntes').addEventListener('click', function () { estado.semana = U.addDias(estado.semana, -7); renderPlano(); });
+    U.$('#planoDepois').addEventListener('click', function () { estado.semana = U.addDias(estado.semana, 7); renderPlano(); });
+    U.$('#btnSincronizar').addEventListener('click', sincronizarSemana);
+
+    renderTudo();
+  }
+
+  iniciar();
+})();
+</script>
+  <script>/* Calendário mensal / semanal / agenda, no estilo Google Calendar. */
+(function () {
+  'use strict';
+
+  var U = AppUI;
+  var D = AppDados;
+  var hoje = new Date();
+  var estado = {
+    ano: hoje.getFullYear(),
+    mes: hoje.getMonth(),
+    selecionado: U.hojeISO(),
+    vista: 'mes',
+    termo: '',
+    expandidos: {}
+  };
+  var dados;
+
+  function recarregar() { dados = D.carregar(); }
+
+  function visiveis() {
+    var termo = estado.termo.toLowerCase();
+    return dados.eventos.filter(function (evento) {
+      if (!dados.categoriasVisiveis.includes(evento.categoria || 'outros')) return false;
+      if (!termo) return true;
+      return ((evento.titulo || '') + ' ' + (evento.notas || '')).toLowerCase().includes(termo);
+    });
+  }
+
+  function eventosDia(iso) {
+    return visiveis().filter(function (e) { return e.data === iso; }).sort(function (a, b) {
+      if (a.diaInteiro !== b.diaInteiro) return a.diaInteiro ? -1 : 1;
+      return String(a.inicio || '').localeCompare(String(b.inicio || ''));
+    });
+  }
+
+  function irPara(iso) {
+    estado.selecionado = iso;
+    var d = U.deISO(iso);
+    estado.ano = d.getFullYear();
+    estado.mes = d.getMonth();
+    renderizar();
+  }
+
+  /* ---------- Renderização ---------- */
+  function renderizar() {
+    renderCabecalho();
+    renderMini();
+    renderPainelDia();
+    renderFiltros();
+    renderVista();
+  }
+
+  function renderCabecalho() {
+    var titulo = U.$('#cal-tituloVista');
+    if (estado.vista === 'semana') {
+      var inicio = U.inicioSemana(U.deISO(estado.selecionado));
+      titulo.textContent = U.dataCurta(U.paraISO(inicio)) + ' – ' +
+        U.dataCurta(U.paraISO(U.addDias(inicio, 6))) + ' ' + inicio.getFullYear();
+    } else if (estado.vista === 'agenda') {
+      titulo.textContent = 'Próximos eventos';
+    } else {
+      titulo.textContent = U.MESES[estado.mes] + ' ' + estado.ano;
+    }
+    U.$('#cal-gradeDias').style.display = estado.vista === 'agenda' ? 'none' : 'grid';
+  }
+
+  function renderDiasSemana() {
+    var html = U.DIAS.map(function (dia) { return '<div>' + dia + '</div>'; }).join('');
+    U.$('#cal-gradeDias').innerHTML = html;
+  }
+
+  function renderMini() {
+    U.$('#cal-miniTitulo').textContent = U.MESES[estado.mes] + ' ' + estado.ano;
+    var primeiro = new Date(estado.ano, estado.mes, 1);
+    var inicio = U.addDias(primeiro, -primeiro.getDay());
+    var letras = ['D', 'S', 'T', 'Q', 'Q', 'S', 'D'];
+    var html = letras.map(function (l) { return '<div class="mini-dia-semana">' + l + '</div>'; }).join('');
+    var porDia = {};
+    visiveis().forEach(function (e) { (porDia[e.data] = porDia[e.data] || []).push(e); });
+    for (var i = 0; i < 42; i++) {
+      var d = U.addDias(inicio, i);
+      var iso = U.paraISO(d);
+      var classes = ['mini-dia'];
+      if (d.getMonth() !== estado.mes) classes.push('fora-mes');
+      if (iso === U.hojeISO()) classes.push('hoje');
+      if (iso === estado.selecionado) classes.push('selecionado');
+      var doDia = porDia[iso] || [];
+      var pontos = doDia.slice(0, 3).map(function (e) {
+        return '<i style="background:' + U.escapar(D.categoria(e.categoria).cor) + '"></i>';
+      }).join('');
+      var titulo = U.dataLonga(iso) + (doDia.length ? ' — ' + doDia.length + ' evento(s)' : '');
+      html += '<button class="' + classes.join(' ') + '" data-iso="' + iso + '" title="' +
+        U.escapar(titulo) + '"><span class="mini-numero">' + d.getDate() + '</span>' +
+        (pontos ? '<span class="mini-pontos">' + pontos + '</span>' : '') + '</button>';
+    }
+    var grade = U.$('#cal-miniGrade');
+    grade.innerHTML = html;
+    U.$$('.mini-dia', grade).forEach(function (botao) {
+      botao.addEventListener('click', function () { irPara(botao.dataset.iso); });
+    });
+  }
+
+  /* Painel lateral do dia selecionado (adição rápida e apagar em 1 clique). */
+  function renderPainelDia() {
+    var titulo = U.$('#cal-diaTitulo');
+    var lista = U.$('#cal-diaLista');
+    if (!titulo || !lista) return;
+    titulo.textContent = U.dataLonga(estado.selecionado);
+    var evs = eventosDia(estado.selecionado);
+    if (!evs.length) {
+      lista.innerHTML = '<p class="painel-vazio">Sem eventos neste dia.</p>';
+      return;
+    }
+    lista.innerHTML = evs.map(function (e) {
+      var cat = D.categoria(e.categoria);
+      var nome = U.escapar(e.titulo || 'Sem título');
+      return '<div class="item-dia">' +
+        '<button class="item-dia-nome" data-id="' + e.id + '" title="Editar evento">' +
+        '<span class="item-dia-ponto" style="background:' + U.escapar(cat.cor) + '"></span>' +
+        '<span class="item-dia-texto"><strong>' + nome + '</strong><small>' +
+        U.escapar(U.horaEvento(e)) + ' · ' + U.escapar(cat.nome) + '</small></span></button>' +
+        '<button class="btn-apagar" data-apagar="' + e.id + '" title="Apagar evento" aria-label="Apagar ' +
+        nome + '">🗑</button></div>';
+    }).join('');
+  }
+
+  function renderFiltros() {
+    var html = D.CATEGORIAS.map(function (cat) {
+      var ativo = dados.categoriasVisiveis.includes(cat.id);
+      var total = dados.eventos.filter(function (e) { return (e.categoria || 'outros') === cat.id; }).length;
+      return '<button class="filtro' + (ativo ? '' : ' inativo') + '" data-cat="' + cat.id + '">' +
+        '<span class="quadrado" style="background:' + cat.cor + '"></span>' +
+        '<span>' + cat.nome + '</span><span class="contador">' + total + '</span></button>';
+    }).join('');
+    var lista = U.$('#cal-listaFiltros');
+    lista.innerHTML = html;
+    U.$$('.filtro', lista).forEach(function (botao) {
+      botao.addEventListener('click', function () {
+        var cat = botao.dataset.cat;
+        var pos = dados.categoriasVisiveis.indexOf(cat);
+        if (pos >= 0) dados.categoriasVisiveis.splice(pos, 1);
+        else dados.categoriasVisiveis.push(cat);
+        D.guardar(dados);
+        renderizar();
+      });
+    });
+  }
+
+  function chip(evento) {
+    var cor = D.categoria(evento.categoria).cor;
+    var hora = evento.diaInteiro ? '' : '<span class="hora">' + U.escapar(evento.inicio || '') + '</span>';
+    return '<button class="chip-evento' + (evento.diaInteiro ? ' dia-inteiro' : '') +
+      '" data-id="' + evento.id + '" style="background:' + cor + '22;border-left:3px solid ' + cor + '">' +
+      '<span class="titulo">' + U.escapar(evento.titulo || 'Sem título') + '</span>' + hora + '</button>';
+  }
+
+  function renderMes() {
+    var primeiro = new Date(estado.ano, estado.mes, 1);
+    var inicio = U.addDias(primeiro, -((primeiro.getDay() + 6) % 7));
+    var html = '';
+    for (var i = 0; i < 42; i++) {
+      var d = U.addDias(inicio, i);
+      var iso = U.paraISO(d);
+      var evs = eventosDia(iso);
+      var classes = ['celula-dia'];
+      if (d.getMonth() !== estado.mes) classes.push('fora-mes');
+      if (iso === U.hojeISO()) classes.push('hoje');
+      var limite = estado.expandidos[iso] ? evs.length : 3;
+      var conteudo = evs.slice(0, limite).map(chip).join('');
+      if (evs.length > 3 && !estado.expandidos[iso]) {
+        conteudo += '<button class="mais-eventos" data-mais="' + iso + '">+' + (evs.length - 3) + ' mais</button>';
+      }
+      html += '<div class="' + classes.join(' ') + '" data-iso="' + iso + '">' +
+        '<div class="numero-dia">' + d.getDate() + '</div><div class="lista-eventos">' + conteudo + '</div></div>';
+    }
+    U.$('#cal-conteudoVista').innerHTML = '<div class="grade">' + html + '</div>';
+  }
+
+  function renderSemana() {
+    var inicio = U.inicioSemana(U.deISO(estado.selecionado));
+    var html = '<div class="grade">';
+    for (var i = 0; i < 7; i++) {
+      var d = U.addDias(inicio, i);
+      var iso = U.paraISO(d);
+      var evs = eventosDia(iso);
+      var hojeClasse = iso === U.hojeISO() ? ' hoje' : '';
+      html += '<div class="coluna-dia' + hojeClasse + '">' +
+        '<div class="coluna-cabecalho' + hojeClasse + '"><span class="dia">' + U.DIAS[i] +
+        '</span><span class="numero">' + d.getDate() + '</span></div>' +
+        '<div class="lista-eventos">' + evs.map(function (e) {
+          var cor = D.categoria(e.categoria).cor;
+          return '<button class="cartao-evento" data-id="' + e.id + '" style="border-left-color:' + cor + '">' +
+            '<strong>' + U.escapar(e.titulo || 'Sem título') + '</strong><span>' +
+            U.escapar(U.horaEvento(e)) + '</span></button>';
+        }).join('') + '</div>' +
+        '<button class="btn-add-dia" data-novo="' + iso + '">+ Adicionar</button></div>';
+    }
+    U.$('#cal-conteudoVista').innerHTML = html + '</div>';
+  }
+
+  function renderAgenda() {
+    var limite = U.paraISO(U.addDias(new Date(), 120));
+    var evs = visiveis().filter(function (e) { return e.data >= U.hojeISO() && e.data <= limite; })
+      .sort(function (a, b) { return a.data.localeCompare(b.data) ||
+        String(a.inicio || '').localeCompare(String(b.inicio || '')); });
+    if (!evs.length) {
+      U.$('#cal-conteudoVista').innerHTML = '<div class="vazio"><div class="grande">📅</div>' +
+        'Não há eventos marcados.<br><br><button class="btn btn-primario" id="vazioNovo">Criar evento</button></div>';
+      U.$('#vazioNovo').addEventListener('click', function () { formularioEvento(U.hojeISO()); });
+      return;
+    }
+    var html = '<div class="agenda-lista">';
+    var diaAtual = '';
+    evs.forEach(function (e) {
+      if (e.data !== diaAtual) {
+        diaAtual = e.data;
+        html += '<div class="agenda-dia"><div class="agenda-data"><span class="num">' +
+          U.deISO(e.data).getDate() + '</span><span>' + U.MESES[U.deISO(e.data).getMonth()] +
+          '</span></div>';
+      }
+      var cor = D.categoria(e.categoria).cor;
+      html += '<div class="agenda-linha" data-id="' + e.id + '"><span class="faixa" style="background:' +
+        cor + '"></span><span class="hora">' + U.escapar(U.horaEvento(e)) + '</span>' +
+        '<span class="nome">' + U.escapar(e.titulo || 'Sem título') + '</span></div>';
+      if (e === evs[evs.length - 1] || evs[evs.indexOf(e) + 1].data !== diaAtual) html += '</div>';
+    });
+    U.$('#cal-conteudoVista').innerHTML = html + '</div>';
+  }
+
+  function renderVista() {
+    if (estado.vista === 'semana') renderSemana();
+    else if (estado.vista === 'agenda') renderAgenda();
+    else renderMes();
+
+    U.$$('[data-id]', U.$('#cal-conteudoVista')).forEach(function (el) {
+      el.addEventListener('click', function (evento) {
+        evento.stopPropagation();
+        formularioEvento(null, el.dataset.id);
+      });
+    });
+    U.$$('[data-iso]', U.$('#cal-conteudoVista')).forEach(function (celula) {
+      celula.addEventListener('click', function () { formularioEvento(celula.dataset.iso); });
+    });
+    U.$$('[data-novo]', U.$('#cal-conteudoVista')).forEach(function (botao) {
+      botao.addEventListener('click', function (evento) {
+        evento.stopPropagation();
+        formularioEvento(botao.dataset.novo);
+      });
+    });
+    U.$$('[data-mais]', U.$('#cal-conteudoVista')).forEach(function (botao) {
+      botao.addEventListener('click', function (evento) {
+        evento.stopPropagation();
+        estado.expandidos[botao.dataset.mais] = true;
+        renderMes();
+      });
+    });
+  }
+
+  /* ---------- Formulário de evento ---------- */
+  function apagarEvento(id) {
+    if (!confirm('Apagar este evento?')) return false;
+    dados.eventos = dados.eventos.filter(function (e) { return e.id !== id; });
+    Object.keys(dados.plano).forEach(function (data) {
+      if (dados.plano[data] && dados.plano[data].eventoId === id) delete dados.plano[data].eventoId;
+    });
+    D.guardar(dados);
+    renderizar();
+    U.aviso('Evento apagado.');
+    return true;
+  }
+
+  function opcoesCategorias(selecionada) {
+    return D.CATEGORIAS.map(function (c) {
+      return '<option value="' + c.id + '"' + (c.id === selecionada ? ' selected' : '') + '>' + c.nome + '</option>';
+    }).join('');
+  }
+
+  function opcoesEmentas(selecionada) {
+    var opcoes = '<option value="">Nenhuma</option>';
+    opcoes += dados.ementas.map(function (e) {
+      return '<option value="' + e.id + '"' + (e.id === selecionada ? ' selected' : '') + '>' +
+        U.escapar(e.nome) + '</option>';
+    }).join('');
+    return opcoes;
+  }
+
+  function formularioEvento(iso, id) {
+    var original = id ? dados.eventos.find(function (e) { return e.id === id; }) : null;
+    if (id && !original) return;
+    var ev = original || {
+      titulo: '', data: iso || estado.selecionado, inicio: '12:00', fim: '13:00',
+      diaInteiro: true, categoria: 'almoco', notas: '', ementaId: ''
+    };
+    var html = '<form id="formEvento"><h2>' + (original ? 'Editar evento' : 'Novo evento') + '</h2>' +
+      '<label for="evTitulo">Título</label><input id="evTitulo" name="titulo" type="text" required maxlength="100" value="' +
+      U.escapar(ev.titulo) + '" placeholder="Ex.: Almoço de domingo">' +
+      '<div class="linha"><div><label for="evData">Data</label><input id="evData" name="data" type="date" required value="' +
+      U.escapar(ev.data) + '"></div><div class="opcao"><input id="evTodo" name="diaInteiro" type="checkbox"' +
+      (ev.diaInteiro ? ' checked' : '') + '><label for="evTodo" style="margin:0">Todo o dia</label></div></div>' +
+      '<div class="linha" id="evHoras" style="display:' + (ev.diaInteiro ? 'none' : 'flex') + '">' +
+      '<div><label for="evInicio">Início</label><input id="evInicio" name="inicio" type="time" value="' +
+      U.escapar(ev.inicio || '12:00') + '"></div><div><label for="evFim">Fim</label><input id="evFim" name="fim" type="time" value="' +
+      U.escapar(ev.fim || '13:00') + '"></div></div>' +
+      '<label for="evCategoria">Categoria</label><select id="evCategoria" name="categoria">' +
+      opcoesCategorias(ev.categoria) + '</select>' +
+      '<label for="evEmenta">Ementa</label><select id="evEmenta" name="ementaId">' +
+      opcoesEmentas(ev.ementaId) + '</select>' +
+      '<label for="evNotas">Notas</label><textarea id="evNotas" name="notas" placeholder="Ingredientes, convidados, observações…">' +
+      U.escapar(ev.notas || '') + '</textarea>' +
+      '<div class="modal-acoes">' +
+      (original ? '<button type="button" class="btn btn-perigo" id="evApagar">Apagar</button>' : '') +
+      '<span class="espaco"></span><button type="button" class="btn" id="evCancelar">Cancelar</button>' +
+      '<button type="submit" class="btn btn-primario">Guardar</button></div></form>';
+
+    U.abrirModal(html, function (corpo) {
+      var form = corpo.querySelector('#formEvento');
+      var todo = corpo.querySelector('#evTodo');
+      var horas = corpo.querySelector('#evHoras');
+      var ementa = corpo.querySelector('#evEmenta');
+      var titulo = corpo.querySelector('#evTitulo');
+      todo.addEventListener('change', function () { horas.style.display = todo.checked ? 'none' : 'flex'; });
+      ementa.addEventListener('change', function () {
+        if (ementa.value && (!titulo.value || titulo.value === ev.titulo)) {
+          titulo.value = ementa.options[ementa.selectedIndex].text;
+        }
+      });
+      corpo.querySelector('#evCancelar').addEventListener('click', U.fecharModal);
+      var apagar = corpo.querySelector('#evApagar');
+      if (apagar) apagar.addEventListener('click', function () {
+        if (apagarEvento(original.id)) U.fecharModal();
+      });
+      form.addEventListener('submit', function (evento) {
+        evento.preventDefault();
+        var fd = new FormData(form);
+        var registo = {
+          id: original ? original.id : D.novoId(),
+          titulo: String(fd.get('titulo') || '').trim() || 'Sem título',
+          data: fd.get('data'),
+          diaInteiro: todo.checked,
+          inicio: todo.checked ? '' : (fd.get('inicio') || '12:00'),
+          fim: todo.checked ? '' : (fd.get('fim') || ''),
+          categoria: fd.get('categoria'),
+          ementaId: fd.get('ementaId') || '',
+          notas: String(fd.get('notas') || '').trim()
+        };
+        if (original) Object.assign(original, registo);
+        else dados.eventos.push(registo);
+        D.guardar(dados);
+        irPara(registo.data);
+        U.fecharModal();
+        U.aviso(original ? 'Evento actualizado.' : 'Evento criado.');
+      });
+    });
+  }
+
+  /* ---------- Navegação e arranque ---------- */
+  function mover(delta) {
+    if (estado.vista === 'semana') {
+      irPara(U.paraISO(U.addDias(U.deISO(estado.selecionado), delta * 7)));
+    } else if (estado.vista === 'agenda') {
+      irPara(U.paraISO(U.addDias(U.deISO(estado.selecionado), delta * 30)));
+    } else {
+      var d = new Date(estado.ano, estado.mes + delta, 1);
+      estado.ano = d.getFullYear();
+      estado.mes = d.getMonth();
+      estado.selecionado = U.paraISO(new Date(estado.ano, estado.mes, Math.min(U.deISO(estado.selecionado).getDate(), U.diasNoMes(estado.ano, estado.mes))));
+      renderizar();
+    }
+  }
+
+  function iniciar() {
+    recarregar();
+    renderDiasSemana();
+    U.iniciar({ raiz: document.getElementById('app-calendario'), aoPesquisar: function (termo) { estado.termo = termo; renderizar(); } });
+
+    var params = new URLSearchParams(location.search);
+    var dataParam = params.get('data');
+    if (dataParam && /^\d{4}-\d{2}-\d{2}$/.test(dataParam)) irPara(dataParam);
+
+    var listaDia = U.$('#cal-diaLista');
+    if (listaDia) {
+      listaDia.addEventListener('click', function (evento) {
+        var botaoApagar = evento.target.closest('[data-apagar]');
+        if (botaoApagar) { apagarEvento(botaoApagar.dataset.apagar); return; }
+        var botaoEditar = evento.target.closest('[data-id]');
+        if (botaoEditar) formularioEvento(null, botaoEditar.dataset.id);
+      });
+      U.$('#cal-diaForm').addEventListener('submit', function (evento) {
+        evento.preventDefault();
+        var campo = U.$('#cal-diaNovaTitulo');
+        var titulo = campo.value.trim();
+        if (!titulo) return;
+        dados.eventos.push({
+          id: D.novoId(), titulo: titulo, data: estado.selecionado,
+          diaInteiro: true, inicio: '', fim: '', categoria: 'outros',
+          ementaId: '', notas: ''
+        });
+        D.guardar(dados);
+        campo.value = '';
+        irPara(estado.selecionado);
+        U.aviso('Evento adicionado. Clica nele para definir hora e categoria.');
+      });
+      U.$('#cal-diaAntes').addEventListener('click', function () {
+        irPara(U.paraISO(U.addDias(U.deISO(estado.selecionado), -1)));
+      });
+      U.$('#cal-diaDepois').addEventListener('click', function () {
+        irPara(U.paraISO(U.addDias(U.deISO(estado.selecionado), 1)));
+      });
+    }
+
+    U.$('#cal-btnNovoEvento').addEventListener('click', function () { formularioEvento(estado.selecionado); });
+    U.$('#cal-btnAntes').addEventListener('click', function () { mover(-1); });
+    U.$('#cal-btnDepois').addEventListener('click', function () { mover(1); });
+    U.$('#cal-miniAntes').addEventListener('click', function () { mover(-1); });
+    U.$('#cal-miniDepois').addEventListener('click', function () { mover(1); });
+    U.$('#cal-btnHoje').addEventListener('click', function () { irPara(U.hojeISO()); });
+    U.$('#cal-seletorVista').addEventListener('change', function (e) { estado.vista = e.target.value; renderizar(); });
+
+    renderizar();
+    if (params.get('novo') === '1') formularioEvento(dataParam || U.hojeISO());
+  }
+
+  iniciar();
+})();
+</script>
+  
+<script>
+document.addEventListener('click', function (evento) {
+  var botao = evento.target.closest('[data-ir]');
+  if (!botao) return;
+  evento.preventDefault();
+  var destino = botao.getAttribute('data-ir') === 'calendario' ? 'app-calendario' : 'app-ementas';
+  ['app-ementas', 'app-calendario'].forEach(function (id) {
+    document.getElementById(id).hidden = id !== destino;
+  });
+  document.querySelectorAll('[data-ir]').forEach(function (b) {
+    b.classList.toggle('ativo', b.getAttribute('data-ir') === (destino === 'app-calendario' ? 'calendario' : 'ementas'));
+  });
+  document.title = (destino === 'app-calendario' ? 'Calendário' : 'Ementas') + ' — Gestor de Ementas';
+});
+</script>
+</body>
+</html>
