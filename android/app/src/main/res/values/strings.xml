@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Gestor de Ementas</string>
+    <string name="title_activity_main">Gestor de Ementas</string>
+    <string name="package_name">com.filipe.ementas</string>
+    <string name="custom_url_scheme">com.filipe.ementas</string>
+</resources>

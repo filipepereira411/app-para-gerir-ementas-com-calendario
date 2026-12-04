@@ -1,0 +1,9 @@
+{
+  "appId": "com.filipe.ementas",
+  "appName": "Gestor de Ementas",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  }
+}

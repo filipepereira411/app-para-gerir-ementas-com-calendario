@@ -1,0 +1,22 @@
+{
+  "name": "gestor-ementas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplicação HTML para gerir ementas e calendário, com launcher Windows e APK Android.",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "www": "node ferramentas/copiar-www.js",
+    "apk:add": "npm run www && cap add android",
+    "apk:sync": "npm run www && cap sync android",
+    "apk:build": "cd android && gradlew.bat assembleDebug"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@supabase/server": "^1.9.2"
+  }
+}

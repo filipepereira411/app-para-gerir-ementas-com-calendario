@@ -1,7 +1,6 @@
-[README.md](https://github.com/user-attachments/files/35551077/README.md)
 # Gestor de Ementas (HTML puro)
 
-Aplicação para gerir ementas e um calendário no estilo Google Calendar. Não tem servidor nem dependências para funcionar no PC: basta abrir os ficheiros HTML.
+Aplicação para gerir ementas e um calendário no estilo Google Calendar. Funciona sem servidor (abrindo os HTML) e inclui um `server.js` opcional que serve a app por HTTP e sincroniza os dados com Supabase.
 
 ## Arranque rápido (Windows)
 
@@ -10,11 +9,14 @@ Aplicação para gerir ementas e um calendário no estilo Google Calendar. Não 
 - `Lancador.exe ementas` abre diretamente `ementas.html`; `Lancador.exe calendario` abre `calendario.html`.
 - Atalhos diretos: `ementas.html` e `calendario.html`.
 
-Também se pode servir por HTTP (útil para testar como PWA):
+Também se pode servir com o servidor incluído (útil para sincronizar e testar como PWA):
 
 ```powershell
-npx --yes serve .
+npm start
+# abre http://localhost:3000
 ```
+
+A porta padrão é 3000. Para usar outra: `$env:PORT=8080; npm start` (ou `node server.js --port=8080`).
 
 ## Ficheiros
 
@@ -23,11 +25,15 @@ npx --yes serve .
 | `index.html` | Entrada da aplicação |
 | `ementas.html` | Receitas + plano semanal |
 | `calendario.html` | Calendário mês / semana / agenda |
+| `server.js` | Servidor HTTP estático + API `/api/estado` com Supabase |
 | `css/estilo.css` | Estilo comum (claro/escuro, responsivo) |
 | `js/armazenamento.js` | Dados partilhados em `localStorage` |
 | `js/comum.js` | Utilitários, tema, pesquisa, importar/exportar |
 | `js/ementas.js` | Lógica das ementas |
 | `js/calendario.js` | Lógica do calendário |
+| `js/sincronizacao.js` | Painel “Sincronização”, login e Enviar/Receber |
+| `sql/supabase.sql` | Tabela `estados` e políticas RLS para o Supabase |
+| `.env.example` | Modelo das variáveis Supabase (sem segredos) |
 | `Lancador.exe` | Launcher Windows (código em `launcher/Lancador.cs`) |
 | `android/` | Projeto Android gerado pelo Capacitor |
 
@@ -52,7 +58,48 @@ npx --yes serve .
 - Tema claro/escuro.
 - Exportar/importar tudo em JSON (`Exportar` / `Importar` na barra lateral).
 
-Os dados ficam no browser (`localStorage`, chave `gestao-ementas-v1`). Não saem do dispositivo. Limpar os dados do site apaga tudo — usa `Exportar` para guardar cópia.
+Os dados ficam no browser (`localStorage`, chave `gestao-ementas-v1`) e só saem do dispositivo quando usas “Enviar” na sincronização. Limpar os dados do site apaga tudo — usa `Exportar` para guardar cópia.
+
+## Servidor e sincronização com Supabase
+
+O `server.js` faz duas coisas: serve os ficheiros HTML/CSS/JS/PWA e expõe a API de sincronização. Não serve `.env`, `node_modules`, `android/` nem outros ficheiros internos.
+
+**Configuração inicial (uma vez)**
+
+1. No Supabase → SQL Editor, executar o conteúdo de `sql/supabase.sql`. Recria a tabela `estados` com RLS (ler/inserir/atualizar/apagar) e insere uma linha de exemplo para o primeiro utilizador existente. Atenção: apaga dados anteriores da tabela.
+2. Criar o utilizador em Supabase → Authentication → Users (email + palavra-passe).
+3. Confirmar que o `.env` da pasta contém `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` e `SUPABASE_JWKS_URL`. O ficheiro está no `.gitignore`; **nunca o partilhes**.
+4. Arrancar com `npm start` e abrir `http://localhost:3000`. Para aceder por outro dispositivo da rede, usa o endereço `http://<ip-do-pc>:3000` mostrado no terminal.
+
+**Ligações do Supabase**
+
+- Organização: `https://supabase.com/dashboard/org/raorwdnbveczbskushqa`
+- Projeto atual: `https://supabase.com/dashboard/project/<ref>` — `<ref>` é o que vem depois de `https://` em `SUPABASE_URL` (neste momento `demczejrndsbjkhlywcp`).
+- SQL Editor: `https://supabase.com/dashboard/project/<ref>/sql/new`
+- Utilizadores: `https://supabase.com/dashboard/project/<ref>/auth/users`
+
+O slug da organização serve apenas para navegar no dashboard. A API e o `.env` usam o **ref do projeto**, nunca o slug da org.
+
+**Como sincronizar**
+
+Na barra lateral aparece a secção “Sincronização” quando a app corre por HTTP. Introduz o email/palavra-passe do Supabase e carrega em “Entrar”. Depois:
+
+- **Enviar** → envia o estado atual (ementas, eventos, plano, preferências) para a nuvem.
+- **Receber** → descarrega o estado da nuvem e recarrega a página.
+- **Sair** → termina a sessão.
+
+O servidor verifica o JWT do Supabase (`@supabase/server`, `auth: 'user'`) em cada pedido e usa um cliente com RLS, por isso um utilizador nunca acede aos dados de outro. A chave secreta fica só no servidor; o browser recebe apenas a chave publishable através de `/api/config`. A sessão (tokens) fica em `localStorage` (`gestao-ementas-sessao-v1`) — em produção usa HTTPS.
+
+**API**
+
+| Rota | Autenticação | Descrição |
+| --- | --- | --- |
+| `GET /api/saude` | nenhuma | Estado do servidor |
+| `GET /api/config` | nenhuma | URL do Supabase + chave publishable |
+| `GET /api/estado` | `Authorization: Bearer <JWT>` | Lê `{ dados, atualizadoEm }` do utilizador |
+| `PUT /api/estado` | `Authorization: Bearer <JWT>` | Grava `{ dados: { ementas, eventos, plano, preferencias, ... } }` |
+
+Em `file://` e dentro do APK a secção de sincronização não aparece (não há API disponível): a app continua a funcionar apenas com `localStorage` e com Exportar/Importar.
 
 ## Recompilar o Lancador.exe
 
